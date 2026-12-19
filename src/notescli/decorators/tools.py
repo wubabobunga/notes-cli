@@ -13,8 +13,12 @@ def log_calls(func: F) -> F:
     @functools.wraps(func)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
         _logger.debug("[%s] called", func.__name__)
-        return func(*args, **kwargs)
+        result = func(*args, **kwargs)
+        if hasattr(func, "calls"):
+            wrapper.calls = func.calls  # type: ignore[attr-defined]
+        return result
 
+    wrapper.calls = 0  # type: ignore[attr-defined]
     return wrapper  # type: ignore[return-value]
 
 
@@ -37,9 +41,13 @@ def measure_time(func: F) -> F:
     def wrapper(*args: Any, **kwargs: Any) -> Any:
         start = time.perf_counter()
         try:
-            return func(*args, **kwargs)
+            result = func(*args, **kwargs)
         finally:
             elapsed_ms = (time.perf_counter() - start) * 1000
             _logger.debug("[%s] elapsed: %.3f ms", func.__name__, elapsed_ms)
+        if hasattr(func, "calls"):
+            wrapper.calls = func.calls  # type: ignore[attr-defined]
+        return result
 
+    wrapper.calls = 0  # type: ignore[attr-defined]
     return wrapper  # type: ignore[return-value]
